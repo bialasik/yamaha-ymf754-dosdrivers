@@ -1,0 +1,3 @@
+*.bat -text
+*.s text eol=lf
+*.inc text eol=lf
