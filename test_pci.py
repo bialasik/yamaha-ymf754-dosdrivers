@@ -10,7 +10,12 @@ from unicorn.x86_const import (UC_X86_INS_IN, UC_X86_INS_OUT, UC_X86_REG_AX,
 
 def run(option='', irq=7, bdf=0x010b, bar=0xd1200000, pm=0, shared=False,
         multiple=False, absent=False, dma=True, pic=True, masked=True,
-        busy=False, cmd=7, xms=True, bad_dsp=False, active=False, bios=True, ddma=0):
+        busy=False, cmd=7, xms=True, bad_dsp=False, active=False, bios=True, ddma=0,
+        tecra=False, bad_bridge=False, bad_sub=False, wrong_chip=False):
+    if tecra:
+        bdf = 0x238
+        bar = 0xf7df8000
+        irq = 5
     cpu = Uc(UC_ARCH_X86, UC_MODE_16)
     cpu.mem_map(0, 0x100000)
     if bar:
@@ -29,6 +34,17 @@ def run(option='', irq=7, bdf=0x010b, bar=0xd1200000, pm=0, shared=False,
     dev = {0: 0x00121073, 4: cmd, 0x10: bar, 0x2c: 0x99991234,
            0x3c: 0x100 | irq, 0x40: 3 if active else 0x1800bf80,
            0x48: 0xff050000, 0x4c: 0x1fff0000 | ddma, 0x54: pm, 0x60: 0x02400388}
+    board = {}
+    if tecra:
+        dev.update({4: 0 if pm else 7, 0x10: 0 if pm else bar,
+                    0x14: 1 if pm else 0xdf41, 0x18: 1 if pm else 0xdf3d,
+                    0x2c: 0x00031179 if not bad_sub else 0x12341179,
+                    0x3c: 0x19050100 if pm else 0x1905010b, 0x60: 0x02200388})
+        board = {0x8000f000: 0x24488086, 0x8000fa00: 0x24428086,
+                 0x8000f020: 0 if bad_bridge else 0xf7d0f7d0, 0x8000f01c: 0xd0d0,
+                 0x8000f800: 0 if wrong_chip else 0x244c8086, 0x8000f890: 0x54f5,
+                 0x8000f860: 0x0b0b0b0b, 0x8000fa3c: 0x40b, 0x8000fa04: 7}
+    board_saved = board.copy()
     saved = dev.copy()
     reads, writes, results, log, dsp, mmio = [], [], [], [], [], []
     cf8 = 0x12673450
@@ -77,6 +93,8 @@ def run(option='', irq=7, bdf=0x010b, bar=0xd1200000, pm=0, shared=False,
             reads.append(cf8)
             if cf8 & 0xffffff00 == base:
                 return dev.get(cf8 & 255, 0)
+            if cf8 in board:
+                return board[cf8]
             if shared and cf8 & 0xffffff00 == 0x80001000:
                 return {0: 0x1234, 4: 7, 0x3c: 0x100 | irq}.get(cf8 & 255, 0)
             return 0xffffffff
@@ -104,7 +122,20 @@ def run(option='', irq=7, bdf=0x010b, bar=0xd1200000, pm=0, shared=False,
             cf8 = value
             return
         writes.append((port, value))
-        if port == 0xcfc:
+        if tecra and port == 0xcff:
+            assert cf8 == 0x8000f860
+            board[cf8] = (value << 24) | 0x0b0b0b
+        elif tecra and port == 0xcfc and cf8 == 0x8000fa3c:
+            board[cf8] = 0x400 | value
+        elif tecra and port == 0xcfc and (cf8 & 255) in (4, 0x10, 0x14, 0x18, 0x3c, 0x54):
+            assert cf8 & 0xffffff00 == base
+            reg = cf8 & 255
+            if reg == 0x3c:
+                value |= 0x19050100
+            if reg in (0x14, 0x18):
+                value |= 1
+            dev[reg] = value
+        elif port == 0xcfc:
             assert cf8 & 0xffffff00 == base and cf8 & 255 in (0x40, 0x48, 0x4c, 0x60)
             dev[cf8 & 255] = 8 if cf8 & 255 == 0x48 and value == 0 else value
         elif port == 0x388:
@@ -142,6 +173,7 @@ def run(option='', irq=7, bdf=0x010b, bar=0xd1200000, pm=0, shared=False,
     text = ''.join(log)
     assert results and cf8 == 0x12673450, text
     if results[0] == 1:
+        assert board == board_saved, (board, text)
         assert dev == saved, (dev, saved, text)
     if results[0] > 1 or (results[0] == 0 and option.upper() == '/FM'):
         assert bar + 0x80 in mmio, text
@@ -175,4 +207,17 @@ if __name__ == '__main__':
     assert run('/auto')[0] == 7
     assert run('/fm', cmd=3)[0] == 0
     assert run('/auto', cmd=3)[0] == 1
+    for pm in (0, 3):
+        rc, text, writes, dev = run('/auto', tecra=True, pm=pm)
+        assert rc == (15 if pm else 5) and 'A220 I5 D1 T4' in text, text
+        assert dev[0x10] == 0xf7df8000 and dev[0x3c] & 255 == 5 and dev[0x54] == 0
+    for kw in (dict(bad_sub=True), dict(wrong_chip=True), dict(bad_bridge=True),
+               dict(busy=True), dict(masked=False), dict(xms=False)):
+        rc, text, writes, _ = run('/auto', tecra=True, pm=3, **kw)
+        assert rc == 1 and not writes, (text, kw)
+    for kw in (dict(bad_dsp=True), dict(dma=False), dict(pic=False), dict(shared=True)):
+        rc, text, writes, _ = run('/auto', tecra=True, pm=3, **kw)
+        assert rc == 1 and writes, (text, kw)
+    assert run('/info', tecra=True, pm=3)[2] == []
+    print('PASS: Tecra D0/D3 startup, resource checks and rollback')
     print('PASS: PCI discovery, 5 IRQs, refusal paths, rollback and FM-only')

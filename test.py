@@ -118,17 +118,17 @@ def session_test(root, irq, tecra):
            '-c', f'mount c "{root}"', '-c', 'c:', '-c', 'call CHECK.BAT', '-c', 'exit']
     subprocess.run(cmd, check=True, timeout=20, capture_output=True,
                    env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy'))
-    before = 'old' if irq == 1 else f'A220 I{irq} D1 T4'
+    before = 'old' if irq == 1 else f'A220 I{5 if irq == 15 else irq} D1 T4'
     assert (root / 'BEFORE.TXT').read_text().strip() == before
     switched = tecra and irq == 1
-    assert (install / 'YMTECRA.TAG').exists() == switched
+    assert (install / 'YMTECRA.TAG').exists() == (switched or irq == 15)
     assert (install / 'YMREADY.TAG').exists() == (switched or irq != 1)
     assert (root / 'AFTER.TXT').read_text().strip() == ('A220 I5 D1 T4' if switched else before)
 
 
 if __name__ == '__main__':
-    for result in (1, 7):
+    for result in (1, 5, 7, 15):
         for manual in (False, True):
             with TemporaryDirectory() as tmp:
                 session_test(Path(tmp).resolve(), result, manual)
-    print('PASS: generic first, explicit /tecra only, no double activation')
+    print('PASS: AUTO, Tecra resume, manual /tecra, no double activation')

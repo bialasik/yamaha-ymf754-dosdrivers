@@ -4,7 +4,7 @@ PROGRAMS = build/YMFON.COM build/YMFDIAG.COM build/YMBACK.COM
 .PHONY: test-pci all package check test diagnostics
 all: build/SETUP.COM build/YMPCI.COM
 build/YMPCI.COM: src/ympci.s
-COMMON = src/ymfmix.inc src/power.inc src/sound.inc src/sbvol.inc
+COMMON = src/tcinit.inc src/tcroute.inc src/tcundo.inc src/ymfmix.inc src/power.inc src/sound.inc src/sbvol.inc
 build/YMPCI.COM: $(COMMON)
 build/YMFON.COM: SRC = src/ymftest.s
 build/YMFON.COM: FLAGS = -Wa,--defsym,ENABLE=1

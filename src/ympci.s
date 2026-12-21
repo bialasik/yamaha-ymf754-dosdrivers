@@ -173,7 +173,7 @@ report:
     cmp byte ptr [mode],0
     jne enable
     test byte ptr [pm],3
-    jnz asleep
+    jnz info_sleep
     test byte ptr [clock],1
     jz unknown
     say ddinfo
@@ -181,12 +181,30 @@ report:
 unknown:
     say pcinfo
     jmp advice
-asleep:
+info_sleep:
     say inactiveinfo
 advice:
     say help
     jmp ok
 enable:
+    # Only AUTO may select the laptop resource setup. INFO stays read-only.
+    cmp byte ptr [mode],3
+    jne ordinary
+    cmp dword ptr [base],0x80023800
+    jne ordinary
+    cmp dword ptr [subsys],0x00031179
+    jne ordinary
+    cmp dword ptr [pm],3
+    je tecra
+    # Clean DOS boot with BIOS-assigned resources and shared IRQ 11.
+    cmp dword ptr [pm],0
+    jne ordinary
+    cmp word ptr [line],0x010b
+    jne ordinary
+    cmp dword ptr [bar],0xf7df8000
+    jne ordinary
+    jmp tecra
+ordinary:
     test byte ptr [pm],3
     jnz inactive
     mov eax,[bar]
@@ -365,6 +383,13 @@ mix:
     cmp byte ptr [mode],1
     je fmon
 .include "sbvol.inc"
+    cmp byte ptr [resume],0
+    je plain
+    say resumed
+    # Tell YMSTART that this IRQ 5 session requires D3 cleanup on EXIT.
+    mov ax,0x4c0f
+    int 0x21
+plain:
     say blaster
     movzx ax,byte ptr [line]
     call decimal
@@ -380,6 +405,8 @@ ok:
 dmafailed:
     say probeerr
 rollback:
+    cmp byte ptr [stage],0
+    jne shutdown
     mov eax,[legacy]
     mov bl,0x40
     call ymwrite
@@ -403,6 +430,11 @@ shared:
 scan:
     cmp bx,[bdf]
     je advance
+    cmp byte ptr [stage],0
+    je inspect
+    cmp bx,0x00fa
+    je advance
+inspect:
     movzx eax,bx
     shl eax,8
     or eax,0x80000000
@@ -457,6 +489,7 @@ pci:
     popf
     ret
 ymwrite:
+    push eax
     pushf
     cli
     push eax
@@ -474,6 +507,7 @@ ymwrite:
     mov eax,ecx
     out dx,eax
     popf
+    pop eax
     ret
 
 # Test a short silent block with the PIC line still masked. A completed
@@ -686,3 +720,74 @@ newvol: .long 0
 codec0: .space 12
 codec1: .space 12
 buf: .fill 512,1,0x80
+
+# Use the same guarded resource preparation and undo as manual /TECRA.
+# Only the preparation is board-specific. Continue through the normal
+# timer, DSP, DMA/IRQ and AC97 tests, without running a second initializer.
+.equ ENABLE,1
+.macro check label
+    mov word ptr [why],offset 9f
+    jmp 8f
+9:  .ascii "\label\r\n$"
+8:
+.endm
+tecra:
+    mov dx,0xcf8
+    in eax,dx
+    mov [saved],eax
+    mov ax,0x4300
+    int 0x2f
+    cmp al,0x80
+    jne noxms
+    mov eax,0x8000f000
+    call pci
+    cmp eax,0x24488086
+    jne ordinary
+    mov eax,0x8000fa00
+    call pci
+    cmp eax,0x24428086
+    jne ordinary
+    say tcmsg
+.include "tcinit.inc"
+    mov dx,0xcf8
+    mov eax,[saved]
+    out dx,eax
+    read 0x10,bar
+    cmp eax,0xf7df8000
+    jne shutdown
+    read 0x3c,line
+    cmp ax,0x0105
+    jne shutdown
+    mov word ptr [irqmask],0x20
+    # Only the known USB companion may follow PIRQD to IRQ 5.
+    check "IRQ 5 conflict"
+    call shared
+    jc shutdown
+    check "audio test"
+    say tcroute
+    jmp configure
+.include "tcroute.inc"
+.include "tcundo.inc"
+finish:
+    mov dx,0xcf8
+    mov eax,[saved]
+    out dx,eax
+    say tcerror
+    mov dx,[why]
+    mov ah,9
+    int 0x21
+    jmp fail
+tcmsg: .ascii "AUTO: checking Tecra 8200 resources.\r\n$"
+tcroute: .ascii "AUTO: Tecra PCI resources ready. Testing PC/PCI DMA 1 and IRQ 5.\r\n$"
+resumed: .ascii "AUTO: Tecra D3 resume, DSP, FM timer and DMA/IRQ checks passed.\r\nSET BLASTER=A220 I5 D1 T4\r\n$"
+tcerror: .ascii "Tecra AUTO failed: $"
+why: .word 0
+saved: .long 0
+stage: .byte 0
+resume: .byte 0
+winmode: .byte 0
+pic: .byte 0
+elcr: .byte 0
+dmamask: .byte 0
+dma_cfg: .word 0
+pirq: .long 0

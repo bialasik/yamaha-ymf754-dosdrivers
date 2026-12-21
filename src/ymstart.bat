@@ -11,6 +11,8 @@ goto check
 if exist C:\YMF754DS\YMREADY.TAG goto already
 C:\YMF754DS\YMPCI.COM /AUTO>C:\YMF754DS\YMAUTO.TXT
 :check
+if errorlevel 16 goto failed
+if errorlevel 15 goto resumed
 if errorlevel 12 goto failed
 if errorlevel 11 goto irq11
 if errorlevel 10 goto irq10
@@ -35,6 +37,11 @@ goto success
 :irq5
 set BLASTER=A220 I5 D1 T4
 goto success
+:resumed
+set BLASTER=A220 I5 D1 T4
+if not "%YMSESSION%"=="W98" goto end
+echo TECRA>C:\YMF754DS\YMTECRA.TAG
+echo AUTO resumed Tecra>>C:\YMF754DS\YMSHELL.TXT
 :success
 if not "%YMSESSION%"=="W98" goto end
 type C:\YMF754DS\YMAUTO.TXT

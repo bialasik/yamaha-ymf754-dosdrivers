@@ -259,7 +259,7 @@ matches:
     clc
     ret
 
-intro: .ascii "Yamaha YMF754 DOS audio 1.2.0-rc.1 - Windows 98 SE. Default AUTO, optional /TECRA\r\n"
+intro: .ascii "Yamaha YMF754 DOS audio 1.2.0-rc.2 - Windows 98 SE. AUTO with Tecra detection\r\n"
        .ascii "Setup replaces C:\\WINDOWS\\DOSSTART.BAT and saves an existing file as\r\n"
        .ascii "C:\\WINDOWS\\YM754.BAK. Use only on matching hardware. Turn volume down.\r\n"
        .ascii "[I] Install   [U] Uninstall   [Other] Cancel  $"
@@ -277,7 +277,7 @@ startup: .asciz "C:\\WINDOWS\\DOSSTART.BAT"
 backup: .asciz "C:\\WINDOWS\\YM754.BAK"
 temporary: .asciz "C:\\WINDOWS\\YM754.TMP"
 marker_path: .asciz "C:\\YMF754DS\\INSTALL.DAT"
-state: .ascii "YMF754DS-1.2.0-rc.1"
+state: .ascii "YMF754DS-1.2.0-rc.2"
 state_end:
 hook: .incbin "src/dosstart.bat"
 hook_end:
