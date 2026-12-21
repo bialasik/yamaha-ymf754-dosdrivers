@@ -259,12 +259,12 @@ matches:
     clc
     ret
 
-intro: .ascii "Yamaha YMF754 DOS audio 1.0.0 - Tecra 8200 BIOS 1.50, Windows 98 SE\r\n"
+intro: .ascii "Yamaha YMF754 DOS audio 1.2.0-rc.1 - Windows 98 SE. Default AUTO, optional /TECRA\r\n"
        .ascii "Setup replaces C:\\WINDOWS\\DOSSTART.BAT and saves an existing file as\r\n"
        .ascii "C:\\WINDOWS\\YM754.BAK. Use only on matching hardware. Turn volume down.\r\n"
        .ascii "[I] Install   [U] Uninstall   [Other] Cancel  $"
 cancelled: .ascii "\r\nCancelled.\r\n$"
-success: .ascii "\r\nInstalled. Use Restart in MS-DOS mode, then EXIT to return.\r\n$"
+success: .ascii "\r\nInstalled. Read README.TXT before using Restart in MS-DOS mode.\r\n$"
 failed: .ascii "\r\nInstall failed. Check free space and write permissions.\r\n$"
 blocked: .ascii "\r\nStopped. Check C:\\WINDOWS, existing installation, YM754.BAK and YM754.TMP.\r\n$"
 edited: .ascii "\r\nStopped. DOSSTART.BAT or installation marker missing or modified.\r\n$"
@@ -277,7 +277,7 @@ startup: .asciz "C:\\WINDOWS\\DOSSTART.BAT"
 backup: .asciz "C:\\WINDOWS\\YM754.BAK"
 temporary: .asciz "C:\\WINDOWS\\YM754.TMP"
 marker_path: .asciz "C:\\YMF754DS\\INSTALL.DAT"
-state: .ascii "YMF754DS-1.0.0"
+state: .ascii "YMF754DS-1.2.0-rc.1"
 state_end:
 hook: .incbin "src/dosstart.bat"
 hook_end:
@@ -286,6 +286,8 @@ hook_end:
 \id: .incbin "\source"
 \id\()_end:
 .endm
+payload pcidriver,YMPCI.COM,build/YMPCI.COM
+payload launcher,YMSTART.BAT,src/ymstart.bat
 payload on,YMFON.COM,build/YMFON.COM
 payload diag,YMFDIAG.COM,build/YMFDIAG.COM
 payload back,YMBACK.COM,build/YMBACK.COM
@@ -296,6 +298,8 @@ payload dosbat,YMDOS.BAT,src/ymdos.bat
     .word \id\()_path,\id,\id\()_end-\id
 .endm
 files:
+    entry pcidriver
+    entry launcher
     entry on
     entry diag
     entry back

@@ -8,8 +8,8 @@ BUILD = Path('build')
 SRC = Path('src')
 DIST = Path('dist')
 INSTALLER = BUILD / 'SETUP.COM'
-PROGRAMS = ['YMFON.COM', 'YMBACK.COM', 'YMFDIAG.COM']
-SCRIPTS = ['ymdos.bat', 'ymexit.bat', 'ymshell.bat', 'dosstart.bat']
+PROGRAMS = ['YMPCI.COM', 'YMFON.COM', 'YMBACK.COM', 'YMFDIAG.COM']
+SCRIPTS = ['ymstart.bat', 'ymdos.bat', 'ymexit.bat', 'ymshell.bat', 'dosstart.bat']
 
 
 def payload():
@@ -37,7 +37,8 @@ def package():
     checksums = []
     for name, content in (
         ('YMF754DS.ZIP', {'SETUP.COM': INSTALLER.read_bytes()}),
-        ('YMPCI.ZIP', {'YMPCI.COM': (BUILD / 'YMPCI.COM').read_bytes(),
+        ('YMPCI.ZIP', {'YMFON.COM': (BUILD / 'YMFON.COM').read_bytes(),
+                       'YMPCI.COM': (BUILD / 'YMPCI.COM').read_bytes(),
                        'YMSTART.BAT': (SRC / 'ymstart.bat').read_bytes()}),
     ):
         checksums.append(write_zip(DIST / name, content))

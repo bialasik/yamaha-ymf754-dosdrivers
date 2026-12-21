@@ -97,3 +97,38 @@ def batch_test(root):
 if __name__ == '__main__':
     with TemporaryDirectory() as tmp:
         batch_test(Path(tmp).resolve())
+
+
+def session_test(root, irq, tecra):
+    """Run the actual installed session scripts with deterministic driver return codes."""
+    install = root / 'YMF754DS'
+    install.mkdir()
+    for name, data in payload().items():
+        (install / name).write_bytes(data)
+    for name, code in [('YMPCI.COM', irq), ('YMFON.COM', 0), ('YMFDIAG.COM', 0),
+                       ('YMBACK.COM', 0)]:
+        (install / name).write_bytes(bytes([0xb8, code, 0x4c, 0xcd, 0x21]))
+    batch = ['@echo off', 'set BLASTER=old', r'call C:\YMF754DS\YMSHELL.BAT',
+             'echo %BLASTER%>BEFORE.TXT']
+    if tecra:
+        batch.append('call YMSTART /tecra')
+    batch.append('echo %BLASTER%>AFTER.TXT')
+    (root / 'CHECK.BAT').write_bytes(('\r\n'.join(batch) + '\r\n').encode())
+    cmd = ['dosbox-x', '-fastlaunch', '-silent', '-nogui', '-defaultconf',
+           '-c', f'mount c "{root}"', '-c', 'c:', '-c', 'call CHECK.BAT', '-c', 'exit']
+    subprocess.run(cmd, check=True, timeout=20, capture_output=True,
+                   env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy'))
+    before = 'old' if irq == 1 else f'A220 I{irq} D1 T4'
+    assert (root / 'BEFORE.TXT').read_text().strip() == before
+    switched = tecra and irq == 1
+    assert (install / 'YMTECRA.TAG').exists() == switched
+    assert (install / 'YMREADY.TAG').exists() == (switched or irq != 1)
+    assert (root / 'AFTER.TXT').read_text().strip() == ('A220 I5 D1 T4' if switched else before)
+
+
+if __name__ == '__main__':
+    for result in (1, 7):
+        for manual in (False, True):
+            with TemporaryDirectory() as tmp:
+                session_test(Path(tmp).resolve(), result, manual)
+    print('PASS: generic first, explicit /tecra only, no double activation')

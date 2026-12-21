@@ -1,14 +1,23 @@
 # Yamaha YMF754 DOS drivers
 
 Sound Blaster Pro and AdLib / OPL3 audio on Yamaha DS-XG YMF754 PCI
-controllers (1073:0012). Choose the package that matches how you boot.
+controllers (1073:0012). Both packages use the same portable
+`YMPCI /AUTO` by default, including on Toshiba hardware. The Tecra 8200
+profile requires an explicit `YMSTART /TECRA`. No automatic fallback occurs.
+
+**1.2.0 release candidate.** On the tested Tecra 8200 after leaving
+Windows 98 SE, AUTO found 02:07.0 (subsystem 1179:0003) in D3 with BAR0
+and IRQ both zero. It refused initialization before changing any audio
+registers. This result applies to Restart in MS-DOS mode. The original
+Tecra driver previously played Wolfenstein 3D on this laptop. The new
+manual switch has been tested with simulated driver results only.
 
 | Download | Intended use | Validation |
 | --- | --- | --- |
-| [YMPCI.ZIP](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/latest/download/YMPCI.ZIP) | BIOS-configured YMF754 on other motherboards, clean real-mode DOS | Experimental, emulated device tests |
-| [YMF754DS.ZIP](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/latest/download/YMF754DS.ZIP) | Toshiba Tecra 8200, BIOS 1.50, Windows 98 SE, Restart in MS-DOS mode | Hardware-tested runtime, DOSBox-X installer tests |
+| [YMPCI.ZIP](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/download/v1.2.0-rc.1/YMPCI.ZIP) | BIOS-configured YMF754, clean real-mode DOS | Experimental, emulated device tests |
+| [YMF754DS.ZIP](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/download/v1.2.0-rc.1/YMF754DS.ZIP) | Toshiba Tecra 8200, BIOS 1.50, Windows 98 SE, Restart in MS-DOS mode | AUTO detection tested, manual switch pending hardware confirmation |
 
-[SHA-256 checksums](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/latest/download/SHA256SUMS.txt) | [MIT license](LICENSE)
+[SHA-256 checksums](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/download/v1.2.0-rc.1/SHA256SUMS.txt) | [MIT license](LICENSE)
 
 Save your work. Turn down the physical volume control before enabling
 audio. Both programs set the mixer to maximum. Conflicting hardware
@@ -29,6 +38,9 @@ change is required.
    are free and your board supports PC/PCI or has configured D-DMA.
    Run `YMSTART`. It calls `YMPCI /AUTO` and sets BLASTER only on success.
    Choose Sound Blaster Pro in the game and use the printed IRQ.
+   On a matching Tecra 8200 with the original BIOS resources still
+   assigned, `YMSTART /TECRA` selects the legacy `YMFON /ON` path
+   instead. That path is unverified at the F8 prompt.
 3. For FM music alone, run `YMPCI /FM` on a fresh boot with 388h free.
    This path skips the DSP, DMA and IRQ tests. Choose AdLib in the game.
 4. Reboot before starting Windows, changing modes or retrying failed
@@ -72,12 +84,13 @@ cable or D-DMA details, command output and whether FM and digital playback
 worked separately. A device in D3 with cleared BARs needs a board-specific
 resume procedure. Do not apply Tecra addresses to another system.
 
-## Tecra 8200 package
+## Windows 98 SE package for Tecra 8200
 
 The following installer instructions apply only to YMF754DS.ZIP.
-The package includes automatic cleanup on EXIT for Windows 98 SE.
+This setup starts AUTO in a DOS shell. The optional /TECRA profile
+includes automatic cleanup on EXIT for Windows 98 SE.
 
-**Hardware-specific.** Use only on a matching Tecra 8200. The code programs
+**Hardware-specific.** Use only on a matching Tecra 8200. The optional profile programs
 fixed PCI addresses, the AC'97 codec and interrupt routing. A resource
 conflict can hang the computer. Save your work and turn the volume wheel
 down before testing. The DOS mixer starts at maximum volume.
@@ -104,9 +117,19 @@ F8 boot and other laptop models remain unverified.
    Keep the installer for removal. Use a Windows 98 MS-DOS prompt while
    Windows is running, outside an active DOS audio session.
 2. Run SETUP.COM and press I. Any key other than I or U cancels.
-3. Choose Start > Shut Down > Restart in MS-DOS mode. Look for the
-   Yamaha ready message. Start your game and raise the volume gradually.
-4. Quit the game, then type EXIT once to return to Windows.
+3. Choose Start > Shut Down > Restart in MS-DOS mode. AUTO runs once.
+   Read the result in C:\YMF754DS\YMAUTO.TXT. When AUTO succeeds, use
+   the reported IRQ and reboot before Windows, as in the portable package.
+4. If AUTO reports "Need D0" on the matching Tecra, type
+   `YMSTART /tecra` in the same shell. The full command is
+   `C:\YMF754DS\YMSTART.BAT /tecra`. Look for "ready" before playing.
+   The AUTO log is kept separate. Avoid switching after a failed DMA
+   transfer or partial initialization. Restart instead.
+5. After /TECRA or an inactive session, type EXIT once to return to Windows.
+   No Tecra teardown is attempted if the profile was never activated.
+
+When upgrading, run the old uninstaller first and move any remaining
+diagnostic directory aside. Keep a copy of the previous installer.
 
 Setup creates C:\YMF754DS and installs C:\WINDOWS\DOSSTART.BAT. It
 renames an existing DOSSTART.BAT to C:\WINDOWS\YM754.BAK. Its previous
@@ -115,7 +138,7 @@ you need separately. Setup refuses an existing installation directory,
 backup or staging file. It leaves Windows audio drivers, AUTOEXEC.BAT,
 CONFIG.SYS and the registry untouched. No TSR or DOSKEY is required.
 
-### Game settings
+### Game settings for /TECRA
 
 | Option | Value |
 | --- | --- |
@@ -134,8 +157,8 @@ preserved. Move the remaining C:\YMF754DS directory aside before reinstalling.
 
 ### How it works
 
-Windows leaves the Yamaha in D3 with its PCI addresses cleared. YMFON.COM
-/WIN checks the hardware profile, wakes the device, restores the three
+On this Tecra, Windows leaves the Yamaha in D3 with its PCI addresses
+cleared. Only the explicit /TECRA option calls YMFON.COM /WIN. It checks the hardware profile, wakes the device, restores the three
 BARs and enables PC/PCI DMA, SB Pro and FM. It unmutes the codec and
 routes PIRQD to IRQ 5. YMSHELL.BAT initializes the card inside a child
 COMMAND.COM. Closing that shell returns control to DOSSTART.BAT, which
@@ -164,10 +187,8 @@ execute YMPCI.COM against a simulated PCI BIOS, PIC, DMA engine and codec.
 The model exercises both positive and negative paths. Physical testing on
 other motherboards is still needed.
 
-The Tecra runtime was tested on a physical Tecra 8200 before moving it to the
-standalone directory. The packaged runtime matches those files after
-substitution of the fixed directory name. Installer tests use emulated
-DOS drives. DOSBox-X does not validate Yamaha hardware behavior.
+Both YMPCI.COM and YMFON.COM match their 1.1.0 binaries. The new
+launcher and installer tests use emulated DOS drives. DOSBox-X does not validate Yamaha hardware behavior.
 
 ## References
 

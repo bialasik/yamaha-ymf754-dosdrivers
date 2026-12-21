@@ -13,7 +13,7 @@ build/YMTEST.COM: SRC = src/ymftest.s
 diagnostics: build/YMTEST.COM
 build/YMFDIAG.COM: src/ymfdiag.s
 build/YMBACK.COM: src/ymback.s
-build/SETUP.COM: src/setup.s $(PROGRAMS) src/dosstart.bat src/ymdos.bat src/ymexit.bat src/ymshell.bat
+build/SETUP.COM: src/setup.s $(PROGRAMS) build/YMPCI.COM src/ymstart.bat src/dosstart.bat src/ymdos.bat src/ymexit.bat src/ymshell.bat
 
 $(PROGRAMS) build/SETUP.COM build/YMTEST.COM build/YMPCI.COM: Makefile
 	mkdir -p build
