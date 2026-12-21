@@ -8,10 +8,10 @@ the original standalone Tecra initializer explicitly.
 
 | Download | Intended use | Validation |
 | --- | --- | --- |
-| [YMPCI.ZIP](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/download/v1.2.0-rc.2/YMPCI.ZIP) | BIOS-configured YMF754, clean real-mode DOS | Experimental, emulated device tests |
-| [YMF754DS.ZIP](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/download/v1.2.0-rc.2/YMF754DS.ZIP) | Toshiba Tecra 8200, BIOS 1.50, Windows 98 SE, Restart in MS-DOS mode | AUTO and EXIT tested on hardware |
+| [YMPCI.ZIP](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/download/v1.2.0/YMPCI.ZIP) | BIOS-configured YMF754, clean real-mode DOS | Experimental, emulated device tests |
+| [YMF754DS.ZIP](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/download/v1.2.0/YMF754DS.ZIP) | Toshiba Tecra 8200, BIOS 1.50, Windows 98 SE, Restart in MS-DOS mode | AUTO and EXIT tested on hardware |
 
-[SHA-256 checksums](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/download/v1.2.0-rc.2/SHA256SUMS.txt) | [MIT license](LICENSE)
+[SHA-256 checksums](https://github.com/bialasik/yamaha-ymf754-dosdrivers/releases/download/v1.2.0/SHA256SUMS.txt) | [MIT license](LICENSE)
 
 Save your work. Turn down the physical volume control before enabling
 audio. Both programs set the mixer to maximum. Conflicting hardware
