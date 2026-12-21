@@ -288,25 +288,7 @@ routing:
     mov byte ptr [stage],1
 
     # Release clock gates, cold-reset AC97, use PC/PCI DMA1 and PCI INTA via PIRQD.
-    mov eax,0xff000001
-    mov bl,0x48
-    call ymwrite
-    mov cx,2
-    call waitticks
-    xor eax,eax
-    mov bl,0x4c
-    call ymwrite
-    mov cx,2
-    call waitticks
-    mov eax,1
-    mov bl,0x48
-    call ymwrite
-    mov cx,1
-    call waitticks
-    xor eax,eax
-    call ymwrite
-    mov cx,4
-    call waitticks
+.include "power.inc"
     mov eax,0x80000043
     mov bl,0x40
     call ymwrite
@@ -377,24 +359,7 @@ routing:
     cmp word ptr [codec1+10],0x0000
     jne shutdown
     .endif
-    mov dx,0x224
-    mov al,0x22
-    out dx,al
-    inc dx
-    mov al,0xee
-    out dx,al
-    dec dx
-    mov al,4
-    out dx,al
-    inc dx
-    mov al,0xee
-    out dx,al
-    dec dx
-    mov al,0x26
-    out dx,al
-    inc dx
-    mov al,0xee
-    out dx,al
+.include "sbvol.inc"
 .ifdef ENABLE
     mov dx,0xcf8
     mov eax,[saved]
@@ -758,73 +723,7 @@ ymwrite:
     out dx,eax
     popf
     ret
-waitticks:
-    push es
-    push 0x40
-    pop es
-    mov dx,es:[0x6c]
-tick:
-    mov ax,es:[0x6c]
-    sub ax,dx
-    cmp ax,cx
-    jb tick
-    pop es
-    ret
-timerreset:
-    mov ax,0x6004
-    call opl
-    mov ax,0x8004
-opl:
-    push cx
-    mov dx,0x388
-    out dx,al
-    mov cx,8
-1:  in al,dx
-    loop 1b
-    inc dx
-    mov al,ah
-    out dx,al
-    dec dx
-    mov cx,42
-2:  in al,dx
-    loop 2b
-    pop cx
-    ret
-command:
-    mov dx,0x22c
-    mov ah,al
-    mov cx,0xffff
-1:  in al,dx
-    test al,0x80
-    jz 2f
-    loop 1b
-    inc byte ptr [timeouts]
-    ret
-2:  mov al,ah
-    out dx,al
-    ret
-resetdsp:
-    mov dx,0x226
-    mov al,1
-    out dx,al
-    mov cx,2
-    call waitticks
-    mov dx,0x226
-    xor al,al
-    out dx,al
-receive:
-    mov dx,0x22e
-    mov cx,0xffff
-1:  in al,dx
-    test al,0x80
-    jnz 2f
-    loop 1b
-    inc byte ptr [timeouts]
-    xor al,al
-    ret
-2:  mov dx,0x22a
-    in al,dx
-    ret
+.include "sound.inc"
 .include "ymfmix.inc"
 tone:
     .word 0x0120,0x0123,0x3040,0x1443,0xf260,0xf263

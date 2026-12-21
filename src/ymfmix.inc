@@ -4,8 +4,17 @@
 mixer:
     mov al,0x10
     call ymread
+.ifdef PORTABLE
+    cmp eax,[bar]
+    jne mixfail
+    mov [gdt+10],ax
+    shr eax,16
+    mov [gdt+12],al
+    mov [gdt+15],ah
+.else
     cmp eax,0xf7df8000
     jne mixfail
+.endif
     mov ax,0x4300
     int 0x2f
     cmp al,0x80
@@ -41,7 +50,13 @@ mixer:
     mov di,offset codec0
     call getmix
     cmp word ptr [codec0],0xffff
+.ifdef PORTABLE
+    je mixinvalid
+    cmp word ptr [codec0],0
+    je mixinvalid
+.else
     je mixexit
+.endif
     mov eax,0x00260000
     call acwrite
     mov eax,0x00180000
@@ -55,6 +70,11 @@ mixer:
     mov [newvol],eax
     mov di,offset codec1
     call getmix
+.ifdef PORTABLE
+    jmp mixexit
+mixinvalid:
+    inc byte ptr [mixerr]
+.endif
 mixexit:
     pop fs
     popf

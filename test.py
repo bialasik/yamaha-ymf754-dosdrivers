@@ -72,3 +72,28 @@ if __name__ == '__main__':
     for old in (None, b'@echo off\r\nrem existing configuration\r\n'):
         with TemporaryDirectory() as tmp:
             test(Path(tmp).resolve(), old)
+
+
+def batch_test(root):
+    # Exercise COMMAND.COM's descending IF ERRORLEVEL checks independently
+    # from the PCI device model, including failures with stale BLASTER.
+    with zipfile.ZipFile(DIST / 'YMPCI.ZIP') as z:
+        z.extract('YMSTART.BAT', root)
+    for code in (1, 5, 7, 9, 10, 11, 12):
+        # mov ax,4cXXh / int 21h
+        (root / 'YMPCI.COM').write_bytes(bytes([0xb8, code, 0x4c, 0xcd, 0x21]))
+        (root / 'RESULT.TXT').write_bytes(b'')
+        cmd = ['dosbox-x', '-fastlaunch', '-silent', '-nogui', '-defaultconf',
+               '-c', f'mount c "{root}"', '-c', 'c:', '-c', 'set BLASTER=old',
+               '-c', 'call YMSTART.BAT', '-c', 'echo %BLASTER%>RESULT.TXT', '-c', 'exit']
+        subprocess.run(cmd, check=True, timeout=20, capture_output=True,
+                       env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy'))
+        expected = 'old' if code in (1, 12) else f'A220 I{code} D1 T4'
+        actual = (root / 'RESULT.TXT').read_text().strip()
+        assert actual == expected, (code, actual)
+    print('PASS: YMSTART.BAT BLASTER assignment and failure paths')
+
+
+if __name__ == '__main__':
+    with TemporaryDirectory() as tmp:
+        batch_test(Path(tmp).resolve())
